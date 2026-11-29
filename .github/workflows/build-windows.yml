@@ -1,0 +1,41 @@
+name: Build Windows exe
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Publish single-file exe
+        run: dotnet publish src/SuperClone/SuperClone.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+
+      - name: Upload exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: publish/SuperClone.exe
+          if-no-files-found: error
+
+      - name: Publish release
+        # Creates tag v0.1.0 itself when it does not exist yet, and
+        # attaches the exe. No separate tag push is needed.
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0
+          name: Super Clone v0.1.0
+          files: publish/SuperClone.exe
+          fail_on_unmatched_files: true
